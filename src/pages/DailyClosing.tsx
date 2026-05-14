@@ -1,0 +1,237 @@
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  ClipboardList,
+  Calendar,
+  TrendingUp,
+  TrendingDown,
+  Wallet,
+  Smartphone,
+  Receipt,
+  AlertCircle,
+  Printer,
+  ChevronRight,
+  CheckCircle2,
+  DollarSign,
+  Edit2,
+  History as HistoryIcon
+} from 'lucide-react';
+import { cn } from '../utils/cn';
+
+export default function DailyClosing() {
+  const [isClosed, setIsClosed] = useState(false);
+  const [actualCash, setActualCash] = useState<number>(0);
+  const [remarks, setRemarks] = useState('');
+  const [denominations, setDenominations] = useState<any>({
+    '1000': 0, '500': 0, '200': 0, '100': 0, '50': 0, '20': 0, '10': 0, '5': 0, '2': 0, '1': 0
+  });
+
+  const expectedCash = 44800;
+  const discrepancy = actualCash - expectedCash;
+
+  const handleDenomChange = (val: string, count: number) => {
+    const newDenoms = { ...denominations, [val]: count };
+    setDenominations(newDenoms);
+
+    // Calculate total from denoms
+    const total = Object.entries(newDenoms).reduce((acc, [v, c]) => acc + (Number(v) * Number(c)), 0);
+    setActualCash(total);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+            <ClipboardList className="text-emerald-600" size={24} /> ডেইলি ক্লোজিং (হিসাব মেলানো)
+          </h1>
+          <p className="text-slate-500 text-sm mt-1">আজকের সারাদিনের বিক্রয়, খরচ এবং ক্যাশ ইন-আউট চেক করুন।</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button className="px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-slate-50 transition-all">
+            <Calendar size={16} /> ১৪ মে, ২০২৪
+          </button>
+          {isClosed && (
+            <button
+              onClick={() => setIsClosed(false)}
+              className="px-4 py-2 bg-rose-50 text-rose-600 dark:bg-rose-900/20 border border-rose-100 dark:border-rose-900/30 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-rose-100 transition-all"
+            >
+              <Edit2 size={14} /> পুনরায় ইডিট করুন
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Main Content */}
+        <div className="lg:col-span-3 space-y-6">
+          {!isClosed ? (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-6"
+            >
+              {/* Stats Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-emerald-500 p-6 rounded-3xl text-white shadow-xl shadow-emerald-500/20 relative overflow-hidden group">
+                  <p className="text-[10px] font-black uppercase tracking-widest opacity-80 mb-2">মোট বিক্রয় (Cash)</p>
+                  <h3 className="text-3xl font-black">৳ ৪৫,৮০০</h3>
+                </div>
+                <div className="bg-indigo-600 p-6 rounded-3xl text-white shadow-xl shadow-indigo-600/20 relative overflow-hidden group">
+                  <p className="text-[10px] font-black uppercase tracking-widest opacity-80 mb-2">মোবাইল ব্যাংকিং (In)</p>
+                  <h3 className="text-3xl font-black">৳ ১২,৪৫০</h3>
+                </div>
+                <div className="bg-slate-900 p-6 rounded-3xl text-white shadow-xl shadow-slate-900/20 relative overflow-hidden group">
+                  <p className="text-[10px] font-black uppercase tracking-widest opacity-80 mb-2">ক্যাশে থাকার কথা</p>
+                  <h3 className="text-3xl font-black text-emerald-400">৳ ৪৪,৮০০</h3>
+                </div>
+              </div>
+
+              {/* Denominations & Closing Form */}
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-sm">
+                <div className="flex items-center justify-between mb-8">
+                  <h3 className="font-black text-xl flex items-center gap-3">
+                    <DollarSign size={24} className="text-emerald-600" /> ক্যাশ ডিটেইলস (নোটের হিসাব)
+                  </h3>
+                  <div className="text-right">
+                    <p className="text-[10px] font-black text-slate-400 uppercase">মোট ক্যাশ (Actual)</p>
+                    <p className="text-2xl font-black text-emerald-600">৳ {actualCash}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                  {Object.keys(denominations).reverse().map(val => (
+                    <div key={val} className="space-y-1.5 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
+                      <label className="text-[10px] font-black text-slate-500 uppercase">{val} টাকার নোট</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={denominations[val] || ''}
+                        onChange={(e) => handleDenomChange(val, Number(e.target.value))}
+                        className="w-full bg-transparent font-black text-slate-800 dark:text-slate-100 outline-none text-center"
+                        placeholder="0"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-8 pt-8 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-500">বিশেষ কোনো মন্তব্য (Remarks)</label>
+                      <textarea
+                        value={remarks}
+                        onChange={(e) => setRemarks(e.target.value)}
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 resize-none h-32"
+                        placeholder="যেমন: ১০০০ টাকা ব্যাংকে জমা দেওয়া হয়েছে..."
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className={cn(
+                      "p-6 rounded-3xl flex flex-col justify-center items-center text-center space-y-2",
+                      discrepancy === 0 ? "bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600" :
+                        discrepancy > 0 ? "bg-blue-50 dark:bg-blue-900/10 text-blue-600" :
+                          "bg-rose-50 dark:bg-rose-900/10 text-rose-600"
+                    )}>
+                      <p className="text-[10px] font-black uppercase tracking-widest opacity-70">হিসাবের গরমিল (Difference)</p>
+                      <h4 className="text-4xl font-black">
+                        {discrepancy === 0 ? "৳ ০" : (discrepancy > 0 ? `+ ৳ ${discrepancy}` : `- ৳ ${Math.abs(discrepancy)}`)}
+                      </h4>
+                      <p className="text-xs font-bold">
+                        {discrepancy === 0 ? "হিসাব একদম সঠিক আছে!" : (discrepancy > 0 ? "ক্যাশে টাকা বেশি পাওয়া গেছে।" : "ক্যাশে টাকা কম পাওয়া গেছে।")}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setIsClosed(true)}
+                      disabled={actualCash === 0}
+                      className={cn(
+                        "w-full py-5 rounded-3xl font-black text-white shadow-xl transition-all uppercase tracking-widest text-sm flex items-center justify-center gap-2",
+                        actualCash > 0 ? "bg-emerald-600 shadow-emerald-600/20 hover:bg-emerald-700" : "bg-slate-300 dark:bg-slate-800 cursor-not-allowed"
+                      )}
+                    >
+                      <CheckCircle2 size={20} /> আজকের ক্লোজিং কনফার্ম করুন
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/20 rounded-3xl p-12 text-center shadow-xl shadow-emerald-500/5"
+            >
+              <div className="w-24 h-24 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                <CheckCircle2 size={56} />
+              </div>
+              <h2 className="text-3xl font-black text-slate-800 dark:text-slate-100 mb-2">আজকের দিন সফলভাবে সমাপ্ত!</h2>
+              <p className="text-slate-500 max-w-md mx-auto">১৪ মে, ২০২৪ এর হিসাব ক্লোজ করা হয়েছে। বর্তমান ক্যাশ ব্যালেন্স: <span className="font-bold text-emerald-600">৳ {actualCash}</span></p>
+
+              <div className="mt-10 flex flex-wrap justify-center gap-4">
+                <button className="px-8 py-3 bg-slate-900 text-white font-black rounded-2xl hover:bg-slate-800 transition-all text-sm flex items-center gap-2 shadow-lg shadow-slate-900/20">
+                  <Printer size={18} /> রিপোর্ট ডাউনলোড করুন
+                </button>
+                <button
+                  onClick={() => setIsClosed(false)}
+                  className="px-8 py-3 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-black rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all text-sm flex items-center gap-2"
+                >
+                  <Edit2 size={18} /> হিসাব সংশোধন করুন
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </div>
+
+        {/* Sidebar Reports */}
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+            <h3 className="font-bold text-sm mb-4">আজকের সামারি</h3>
+            <div className="space-y-4">
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-500">নগদ বিক্রয়</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">৳ ৪৫,৮০০</span>
+              </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-500">বকেয়া আদায়</span>
+                <span className="font-bold text-emerald-600">৳ ২,৫০০</span>
+              </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-500">খরচ</span>
+                <span className="font-bold text-rose-600">৳ ৩,২০০</span>
+              </div>
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                <span className="text-sm font-black">মোট জমা</span>
+                <span className="text-lg font-black text-emerald-600">৳ ৪৪,৮০০</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+            <h3 className="font-bold text-sm mb-4 flex items-center gap-2">
+              <HistoryIcon size={16} className="text-blue-600" /> আগের ক্লোজিং সমূহ
+            </h3>
+            <div className="space-y-3">
+              {[
+                { date: '১৩ মে, ২০২৪', cash: '৳ ৪২,১০০', status: 'Perfect' },
+                { date: '১২ মে, ২০২৪', cash: '৳ ৩৮,৫০০', status: 'Difference' },
+                { date: '১১ মে, ২০২৪', cash: '৳ ৪৫,০০০', status: 'Perfect' },
+              ].map((h, i) => (
+                <div key={i} className="flex items-center justify-between p-2 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer group">
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-800 dark:text-slate-200">{h.date}</p>
+                    <p className="text-[9px] text-slate-400">{h.cash}</p>
+                  </div>
+                  <ChevronRight size={14} className="text-slate-300 group-hover:text-blue-600" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
