@@ -18,6 +18,7 @@ import Staff from './pages/Staff';
 import Services from './pages/Services';
 import SMSMarketing from './pages/SMSMarketing';
 import DailyClosing from './pages/DailyClosing';
+import Subscription from './pages/Subscription';
 
 function App() {
   return (
@@ -41,6 +42,7 @@ function App() {
             <Route path="sms-marketing" element={<SMSMarketing />} />
             <Route path="daily-closing" element={<DailyClosing />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="subscription" element={<Subscription />} />
             {/* Keeping other routes as placeholders if needed */}
             <Route path="templates" element={<PlaceholderPage title="SMS Templates" />} />
             <Route path="notifications" element={<PlaceholderPage title="Notifications" />} />

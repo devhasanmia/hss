@@ -43,6 +43,7 @@ const menuItems = [
   { icon: ClipboardList, label: 'ডেইলি ক্লোজিং', path: '/daily-closing' },
   { icon: BarChart3, label: 'রিপোর্ট', path: '/reports' },
   { icon: Settings, label: 'সেটিংস', path: '/settings' },
+  { icon: CreditCard, label: 'সাবস্ক্রিপশন', path: '/subscription' },
 ];
 
 interface SidebarProps {
