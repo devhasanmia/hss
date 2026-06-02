@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
@@ -22,9 +22,12 @@ import {
   Briefcase,
   ShoppingBag,
   Contact,
-  ClipboardList
+  ClipboardList,
+  LogOut
 } from 'lucide-react';
 import { cn } from '../utils/cn';
+import { useAppSelector, useAppDispatch } from '../store/hooks';
+import { logout } from '../store/authSlice';
 
 const menuItems = [
   { icon: LayoutDashboard, label: 'ড্যাশবোর্ড', path: '/' },
@@ -52,6 +55,20 @@ interface SidebarProps {
 }
 
 export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
+  const user = useAppSelector((state) => state.auth.user);
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    dispatch(logout());
+    navigate('/login');
+  };
+
+  const userInitial = user?.name ? user.name.charAt(0) : 'আ';
+  const roleName = user?.role === 'ADMIN' ? 'অ্যাডমিন' : 
+                   user?.role === 'SALES_ASSISTANT' ? 'বিক্রয় সহকারী' : 
+                   user?.role === 'OPERATOR' ? 'অপারেটর' : user?.role || 'স্টাফ';
+
   return (
     <motion.aside
       initial={false}
@@ -123,26 +140,47 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
         ))}
       </nav>
 
-      <div className={cn("p-6 mt-auto border-t border-slate-800/50 w-full bg-slate-900/50", isCollapsed ? "px-4 flex justify-center" : "px-6")}>
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-white shrink-0">
-            আ
+      <div className={cn("p-6 mt-auto border-t border-slate-800/50 w-full bg-slate-900/50", isCollapsed ? "px-4 flex flex-col items-center gap-4" : "px-6")}>
+        <div className="flex items-center justify-between w-full overflow-hidden">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-white shrink-0">
+              {userInitial}
+            </div>
+            {!isCollapsed && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="overflow-hidden whitespace-nowrap"
+              >
+                <p className="font-semibold text-sm text-white truncate">{user?.name || 'স্টাফ'}</p>
+                <p className="text-xs text-slate-400 truncate">{roleName}</p>
+              </motion.div>
+            )}
           </div>
           {!isCollapsed && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="overflow-hidden whitespace-nowrap"
+            <button 
+              onClick={handleLogout}
+              className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-rose-500 rounded-lg transition-colors cursor-pointer"
+              title="লগআউট"
             >
-              <p className="font-semibold text-sm text-white truncate">মোঃ আমিন</p>
-              <p className="text-xs text-slate-400 truncate">অ্যাডমিন</p>
-            </motion.div>
+              <LogOut size={16} />
+            </button>
           )}
         </div>
+        {isCollapsed && (
+          <button 
+            onClick={handleLogout}
+            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-rose-500 rounded-lg transition-colors cursor-pointer"
+            title="লগআউট"
+          >
+            <LogOut size={16} />
+          </button>
+        )}
       </div>
     </motion.aside>
   );
 };
+
 
 const styles = `
   .custom-sidebar-scroll::-webkit-scrollbar {

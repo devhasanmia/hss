@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { DashboardLayout } from './layouts/DashboardLayout';
@@ -19,13 +18,18 @@ import Services from './pages/Services';
 import SMSMarketing from './pages/SMSMarketing';
 import DailyClosing from './pages/DailyClosing';
 import Subscription from './pages/Subscription';
+import Login from './pages/Login';
+import Register from './pages/Register';
 
 function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
           <Route path="/" element={<DashboardLayout />}>
+
             <Route index element={<Dashboard />} />
             <Route path="pos" element={<POS />} />
             <Route path="products" element={<Inventory />} />

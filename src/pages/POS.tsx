@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, 
@@ -17,56 +17,102 @@ import {
   CheckCircle,
   X
 } from 'lucide-react';
-import { products, services, customers } from '../data/dummyData';
 import { cn } from '../utils/cn';
 import { Invoice } from '../components/Invoice';
+import { 
+  useGetProductsQuery, 
+  useGetServicesQuery, 
+  useGetCustomersQuery, 
+  useCreateCustomerMutation,
+  useCheckoutMutation 
+} from '../store/apiSlice';
+
+const categoryMap: { [key: string]: string } = {
+  'STATIONERY': 'স্টেশনারি',
+  'PRINTING': 'প্রিন্টিং',
+  'PHOTOGRAPHY': 'ফটোগ্রাফি',
+  'LAMINATION': 'ল্যামিনেশন',
+  'OTHERS': 'অন্যান্য'
+};
+
+const paymentMethodMap: { [key: string]: string } = {
+  'Cash': 'CASH',
+  'bKash': 'BKASH',
+  'Nagad': 'NAGAD',
+  'Rocket': 'ROCKET',
+  'Due': 'DUE',
+  'Bank': 'BANK'
+};
 
 export default function POS() {
   const [cart, setCart] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('সব');
-  const [selectedCustomer, setSelectedCustomer] = useState(customers[0]);
+  
+  // API Queries & Mutations
+  const { data: productsData, isLoading: productsLoading } = useGetProductsQuery();
+  const { data: servicesData, isLoading: servicesLoading } = useGetServicesQuery();
+  const { data: customersData, isLoading: customersLoading } = useGetCustomersQuery();
+  
+  const [createCustomer, { isLoading: isCreatingCustomer }] = useCreateCustomerMutation();
+  const [checkout, { isLoading: isCheckingOut }] = useCheckoutMutation();
+
+  const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
   const [discount, setDiscount] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState('Cash');
-
   const [receivedAmount, setReceivedAmount] = useState<number>(0);
+  
+  // Modal states
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [lastSale, setLastSale] = useState<any>(null);
   const [showInvoice, setShowInvoice] = useState(false);
 
+  // New Customer Form States
+  const [newCustName, setNewCustName] = useState('');
+  const [newCustMobile, setNewCustMobile] = useState('');
+  const [newCustAddress, setNewCustAddress] = useState('');
+
+  // Default General Customer logic
+  useEffect(() => {
+    if (customersData && customersData.length > 0) {
+      // Look for a customer named "সাধারণ কাস্টমার" or default to first
+      const general = customersData.find(c => c.name.includes('সাধারণ') || c.name.toLowerCase().includes('general')) || customersData[0];
+      setSelectedCustomer(general);
+    }
+  }, [customersData]);
+
   const handlePrint = () => {
-    const total = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0) - discount;
-    const saleData = {
-      invoiceNo: Math.floor(100000 + Math.random() * 900000).toString(),
-      date: new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }),
-      customer: {
-        name: selectedCustomer.name,
-        phone: selectedCustomer.phone,
-        address: selectedCustomer.address || 'চন্দ্রপুর বাজার, নাটোর'
-      },
-      items: cart.map(item => ({
-        desc: item.name,
-        qty: item.quantity,
-        rate: item.price,
-        total: item.price * item.quantity
-      })),
-      subtotal: cart.reduce((acc, item) => acc + (item.price * item.quantity), 0),
-      discount: discount,
-      total: total,
-      paid: receivedAmount || total,
-      due: Math.max(0, total - (receivedAmount || total))
-    };
-    setLastSale(saleData);
+    if (!lastSale) return;
     setShowInvoice(true);
-    setTimeout(() => window.print(), 500);
+    setTimeout(() => {
+      window.print();
+      setShowInvoice(false);
+    }, 500);
   };
 
-  const categories = ['সব', 'স্টেশনারি', 'প্রিন্টিং', 'ফটোগ্রাফি', 'ল্যামিনেশন', 'সেবা'];
+  const categories = ['সব', 'স্টেশনারি', 'প্রিন্টিং', 'ফটোগ্রাফি', 'ল্যামিনেশন', 'সেবা', 'অন্যান্য'];
 
-  const allItems = [
-    ...products.map(p => ({ ...p, type: 'product' })),
-    ...services.map(s => ({ ...s, category: 'সেবা', type: 'service', stock: '∞' }))
-  ];
+  // Format products and services for uniform items grid
+  const formattedProducts = productsData?.map(p => ({
+    id: p._id,
+    name: p.name,
+    category: categoryMap[p.category] || p.category,
+    price: p.sellingPrice,
+    stock: p.stock,
+    type: 'product'
+  })) || [];
+
+  const formattedServices = servicesData?.map(s => ({
+    id: s._id,
+    name: s.name,
+    category: 'সেবা',
+    price: s.price,
+    stock: '∞',
+    type: 'service'
+  })) || [];
+
+  const allItems = [...formattedProducts, ...formattedServices];
 
   const filteredProducts = allItems.filter(p => 
     (activeCategory === 'সব' || p.category === activeCategory) &&
@@ -77,6 +123,11 @@ export default function POS() {
     setCart(prev => {
       const existing = prev.find(i => i.id === item.id);
       if (existing) {
+        // Enforce stock check for products
+        if (item.type === 'product' && existing.quantity >= item.stock) {
+          alert('স্টকের অতিরিক্ত পণ্য সিলেক্ট করা সম্ভব নয়।');
+          return prev;
+        }
         return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i);
       }
       return [...prev, { ...item, quantity: 1 }];
@@ -90,7 +141,12 @@ export default function POS() {
   const updateQuantity = (id: any, delta: number) => {
     setCart(prev => prev.map(i => {
       if (i.id === id) {
-        const newQty = Math.max(1, i.quantity + delta);
+        const newQty = i.quantity + delta;
+        if (newQty < 1) return i;
+        if (i.type === 'product' && newQty > i.stock) {
+          alert('স্টকের অতিরিক্ত পণ্য সিলেক্ট করা সম্ভব নয়।');
+          return i;
+        }
         return { ...i, quantity: newQty };
       }
       return i;
@@ -102,27 +158,93 @@ export default function POS() {
   const changeAmount = Math.max(0, receivedAmount - total);
   const remainingDue = Math.max(0, total - receivedAmount);
 
-  const handleCheckout = () => {
+  // Trigger Checkout Mutation
+  const handleCheckout = async () => {
     if (cart.length === 0) return;
+    if (!selectedCustomer) {
+      alert('অনুগ্রহ করে কাস্টমার সিলেক্ট করুন।');
+      return;
+    }
     
-    setLastSale({
-      customer: selectedCustomer,
-      total: total,
-      received: receivedAmount,
-      change: changeAmount,
-      due: remainingDue,
-      method: paymentMethod,
-      items: [...cart]
-    });
-    
-    setShowSuccessModal(true);
-    setCart([]);
-    setDiscount(0);
-    setReceivedAmount(0);
+    try {
+      const payload = {
+        customerId: selectedCustomer._id,
+        items: cart.map(item => ({
+          productId: item.type === 'product' ? item.id : null,
+          serviceId: item.type === 'service' ? item.id : null,
+          quantity: item.quantity,
+          rate: item.price,
+          total: item.price * item.quantity
+        })),
+        discount: discount,
+        receivedAmount: receivedAmount || total,
+        paymentMethod: paymentMethodMap[paymentMethod] || 'CASH'
+      };
+
+      const response = await checkout(payload).unwrap();
+
+      setLastSale({
+        invoiceNo: response.invoiceNo || Math.floor(100000 + Math.random() * 900000).toString(),
+        date: new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }),
+        customer: {
+          name: selectedCustomer.name,
+          phone: selectedCustomer.mobile || 'N/A',
+          address: selectedCustomer.address || 'N/A'
+        },
+        items: cart.map(item => ({
+          desc: item.name,
+          qty: item.quantity,
+          rate: item.price,
+          total: item.price * item.quantity
+        })),
+        subtotal: subtotal,
+        discount: discount,
+        total: total,
+        paid: receivedAmount || total,
+        due: remainingDue,
+        method: paymentMethod,
+        change: changeAmount
+      });
+      
+      setShowSuccessModal(true);
+      setCart([]);
+      setDiscount(0);
+      setReceivedAmount(0);
+    } catch (err: any) {
+      console.error(err);
+      alert(err.data?.message || 'চেকআউট সম্পন্ন করতে সমস্যা হয়েছে।');
+    }
+  };
+
+  // Add Customer Submit
+  const handleAddCustomerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCustName || !newCustMobile) {
+      alert('নাম এবং মোবাইল নম্বর আবশ্যিক।');
+      return;
+    }
+    try {
+      const payload = {
+        name: newCustName,
+        mobile: newCustMobile,
+        address: newCustAddress,
+        due: 0
+      };
+      const response = await createCustomer(payload).unwrap();
+      setSelectedCustomer(response);
+      setShowCustomerModal(false);
+      setNewCustName('');
+      setNewCustMobile('');
+      setNewCustAddress('');
+      alert('নতুন কাস্টমার তৈরি করা হয়েছে!');
+    } catch (err: any) {
+      console.error(err);
+      alert(err.data?.message || 'নতুন কাস্টমার তৈরি করতে ব্যর্থ হয়েছে।');
+    }
   };
 
   return (
-    <div className="flex h-[calc(100vh-120px)] gap-6">
+    <div className="flex h-[calc(100vh-120px)] gap-6 font-sans">
       {/* Left Side: Product Selection */}
       <div className="flex-1 flex flex-col gap-4 min-w-0">
         <div className="flex flex-col md:flex-row gap-4">
@@ -130,7 +252,7 @@ export default function POS() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-600 transition-colors" size={18} />
             <input 
               type="text" 
-              placeholder="পণ্যের নাম বা SKU খুঁজুন..." 
+              placeholder="পণ্যের নাম খুঁজুন..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg py-2.5 pl-12 pr-4 focus:ring-1 focus:ring-teal-600/30 outline-none transition-all text-sm"
@@ -166,34 +288,44 @@ export default function POS() {
 
         {/* Product Grid */}
         <div className="flex-1 overflow-y-auto pr-2 no-scrollbar">
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 pb-4">
-            {filteredProducts.map((product, i) => (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: i * 0.02 }}
-                key={product.id}
-                onClick={() => addToCart(product)}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 cursor-pointer hover:border-teal-500/50 transition-all shadow-sm group"
-              >
-                <div className="aspect-square relative overflow-hidden bg-slate-50 dark:bg-slate-800 rounded-lg mb-3 flex items-center justify-center">
-                  {product.icon ? <product.icon size={32} className="text-teal-600/50" /> : <Package size={32} className="text-slate-300" />}
-                  <div className="absolute top-2 right-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-2 py-0.5 rounded text-[10px] font-bold shadow-sm border border-slate-100 dark:border-slate-800">
-                    {product.stock} {product.type === 'product' ? 'রিম' : ''}
-                  </div>
-                </div>
-                <div>
-                  <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 line-clamp-1 mb-2">{product.name}</h4>
-                  <div className="flex items-center justify-between">
-                    <p className="text-teal-600 font-black text-sm">৳ {product.price}</p>
-                    <div className="w-7 h-7 bg-teal-50 dark:bg-teal-900/30 rounded-lg flex items-center justify-center text-teal-600 group-hover:bg-teal-600 group-hover:text-white transition-colors">
-                      <Plus size={14} />
+          {productsLoading || servicesLoading ? (
+            <div className="text-center py-10 text-slate-400">লোডিং হচ্ছে...</div>
+          ) : filteredProducts.length > 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 pb-4">
+              {filteredProducts.map((product, i) => (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: i * 0.01 }}
+                  key={product.id}
+                  onClick={() => addToCart(product)}
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 cursor-pointer hover:border-teal-500/50 transition-all shadow-sm group"
+                >
+                  <div className="aspect-square relative overflow-hidden bg-slate-50 dark:bg-slate-800 rounded-lg mb-3 flex items-center justify-center">
+                    {product.type === 'service' ? (
+                      <Package size={32} className="text-teal-600/50" />
+                    ) : (
+                      <Package size={32} className="text-slate-300" />
+                    )}
+                    <div className="absolute top-2 right-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-2 py-0.5 rounded text-[10px] font-bold shadow-sm border border-slate-100 dark:border-slate-800">
+                      {product.stock}
                     </div>
                   </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+                  <div>
+                    <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 line-clamp-1 mb-2">{product.name}</h4>
+                    <div className="flex items-center justify-between">
+                      <p className="text-teal-600 font-black text-sm">৳ {product.price}</p>
+                      <div className="w-7 h-7 bg-teal-50 dark:bg-teal-900/30 rounded-lg flex items-center justify-center text-teal-600 group-hover:bg-teal-600 group-hover:text-white transition-colors">
+                        <Plus size={14} />
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-10 text-slate-400 text-xs">কোনো পণ্য খুঁজে পাওয়া যায়নি।</div>
+          )}
         </div>
       </div>
 
@@ -208,7 +340,7 @@ export default function POS() {
           </div>
           <button 
             onClick={() => setCart([])}
-            className="text-rose-500 hover:bg-rose-50 p-2 rounded-lg transition-colors"
+            className="text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 p-2 rounded-lg transition-colors"
           >
             <Trash2 size={16} />
           </button>
@@ -219,19 +351,27 @@ export default function POS() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider">কাস্টমার</label>
-              <button className="text-[10px] font-bold text-teal-600 flex items-center gap-1 hover:underline">
+              <button 
+                onClick={() => setShowCustomerModal(true)}
+                className="text-[10px] font-bold text-teal-600 flex items-center gap-1 hover:underline cursor-pointer"
+              >
                 <UserPlus size={10} /> নতুন যোগ করুন
               </button>
             </div>
-            <select 
-              value={selectedCustomer.id}
-              onChange={(e) => setSelectedCustomer(customers.find(c => c.id === parseInt(e.target.value)) || customers[0])}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg py-2 px-3 text-xs font-bold outline-none focus:ring-1 focus:ring-teal-600/50"
-            >
-              {customers.map(c => (
-                <option key={c.id} value={c.id}>{c.name} ({c.phone})</option>
-              ))}
-            </select>
+            {customersLoading ? (
+              <div className="text-xs text-slate-400">কাস্টমার লিস্ট লোড হচ্ছে...</div>
+            ) : (
+              <select 
+                value={selectedCustomer?._id || ''}
+                onChange={(e) => setSelectedCustomer(customersData?.find(c => c._id === e.target.value) || null)}
+                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg py-2 px-3 text-xs font-bold outline-none focus:ring-1 focus:ring-teal-600/50 cursor-pointer text-slate-700 dark:text-slate-200"
+              >
+                <option value="">সাধারণ কাস্টমার নির্বাচন করুন</option>
+                {customersData?.map(c => (
+                  <option key={c._id} value={c._id}>{c.name} ({c.mobile})</option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
 
@@ -262,14 +402,14 @@ export default function POS() {
                   <div className="flex items-center gap-2 bg-white dark:bg-slate-900 rounded-lg p-1 border border-slate-200 dark:border-slate-800">
                     <button 
                       onClick={() => updateQuantity(item.id, -1)}
-                      className="p-1 hover:bg-slate-100 rounded transition-colors"
+                      className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
                     >
                       <Minus size={12} />
                     </button>
                     <span className="text-xs font-black w-4 text-center">{item.quantity}</span>
                     <button 
                       onClick={() => updateQuantity(item.id, 1)}
-                      className="p-1 hover:bg-slate-100 rounded transition-colors"
+                      className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
                     >
                       <Plus size={12} />
                     </button>
@@ -277,6 +417,12 @@ export default function POS() {
                   <div className="text-right ml-1">
                     <p className="font-black text-xs text-teal-600">৳ {item.price * item.quantity}</p>
                   </div>
+                  <button 
+                    onClick={() => removeFromCart(item.id)}
+                    className="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors opacity-0 group-hover:opacity-100"
+                  >
+                    <Trash2 size={12} />
+                  </button>
                 </motion.div>
               ))
             )}
@@ -344,66 +490,138 @@ export default function POS() {
           </div>
 
           <div className="grid grid-cols-4 gap-2">
-            <button 
-              onClick={() => setPaymentMethod('Cash')}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 p-2 rounded-lg border transition-all",
-                paymentMethod === 'Cash' ? "bg-teal-600 text-white border-teal-600 shadow-sm" : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-              )}
-            >
-              <Wallet size={14} className={paymentMethod === 'Cash' ? "text-white" : "text-emerald-500"} />
-              <span className="text-[9px] font-bold">ক্যাশ</span>
-            </button>
-            <button 
-              onClick={() => setPaymentMethod('bKash')}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 p-2 rounded-lg border transition-all",
-                paymentMethod === 'bKash' ? "bg-pink-600 text-white border-pink-600 shadow-sm" : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-              )}
-            >
-              <Smartphone size={14} className={paymentMethod === 'bKash' ? "text-white" : "text-pink-500"} />
-              <span className="text-[9px] font-bold">বিকাশ</span>
-            </button>
-            <button 
-              onClick={() => setPaymentMethod('Nagad')}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 p-2 rounded-lg border transition-all",
-                paymentMethod === 'Nagad' ? "bg-orange-600 text-white border-orange-600 shadow-sm" : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-              )}
-            >
-              <Smartphone size={14} className={paymentMethod === 'Nagad' ? "text-white" : "text-orange-500"} />
-              <span className="text-[9px] font-bold">নগদ</span>
-            </button>
-            <button 
-              onClick={() => setPaymentMethod('Due')}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 p-2 rounded-lg border transition-all",
-                paymentMethod === 'Due' ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-              )}
-            >
-              <CreditCard size={14} className={paymentMethod === 'Due' ? "text-white" : "text-rose-500"} />
-              <span className="text-[9px] font-bold">বাকি</span>
-            </button>
+            {['Cash', 'bKash', 'Nagad', 'Due'].map((method) => {
+              const methodIcon = method === 'Cash' ? Wallet : method === 'Due' ? CreditCard : Smartphone;
+              const colorClass = method === 'Cash' ? "text-emerald-500" : method === 'bKash' ? "text-pink-500" : method === 'Nagad' ? "text-orange-500" : "text-rose-500";
+              const bgClass = method === 'Cash' ? "bg-teal-600" : method === 'bKash' ? "bg-pink-600" : method === 'Nagad' ? "bg-orange-600" : "bg-rose-600";
+              
+              return (
+                <button 
+                  key={method}
+                  onClick={() => setPaymentMethod(method)}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-1 p-2 rounded-lg border transition-all cursor-pointer",
+                    paymentMethod === method ? `${bgClass} text-white border-transparent shadow-sm` : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+                  )}
+                >
+                  <React.Fragment>
+                    {React.createElement(methodIcon, { size: 14, className: paymentMethod === method ? "text-white" : colorClass })}
+                  </React.Fragment>
+                  <span className="text-[9px] font-bold">
+                    {method === 'Cash' ? 'ক্যাশ' : method === 'bKash' ? 'বিকাশ' : method === 'Nagad' ? 'নগদ' : 'বাকি'}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex gap-2">
             <button 
               onClick={handlePrint}
-              className="p-3 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 transition-all"
+              disabled={!lastSale}
+              className="p-3 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Printer size={18} />
             </button>
             <button 
               onClick={handleCheckout}
-              className="flex-1 py-3 bg-teal-600 text-white font-bold rounded-lg shadow-sm shadow-teal-600/20 hover:bg-teal-700 transition-all flex items-center justify-center gap-2 text-sm"
+              disabled={cart.length === 0 || isCheckingOut}
+              className="flex-1 py-3 bg-teal-600 text-white font-bold rounded-lg shadow-sm shadow-teal-600/20 hover:bg-teal-700 transition-all flex items-center justify-center gap-2 text-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <CreditCard size={18} />
-              পেমেন্ট সম্পন্ন করুন
+              {isCheckingOut ? (
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              ) : (
+                <>
+                  <CreditCard size={18} />
+                  পেমেন্ট সম্পন্ন করুন
+                </>
+              )}
             </button>
           </div>
         </div>
       </div>
-      {/* Success Modal */}
+
+      {/* New Customer Modal */}
+      <AnimatePresence>
+        {showCustomerModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-sm w-full shadow-2xl relative"
+            >
+              <button 
+                onClick={() => setShowCustomerModal(false)}
+                className="absolute top-4 right-4 p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+              >
+                <X size={20} />
+              </button>
+
+              <form onSubmit={handleAddCustomerSubmit} className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-black text-slate-800 dark:text-slate-100">নতুন কাস্টমার যোগ করুন</h3>
+                  <p className="text-slate-500 text-xs mt-1">কাস্টমারের তথ্য দিন।</p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-500">নাম *</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="যেমন: আব্দুর রহমান" 
+                      value={newCustName}
+                      onChange={(e) => setNewCustName(e.target.value)}
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2 px-3 text-xs outline-none focus:ring-1 focus:ring-teal-600/30"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-500">মোবাইল নম্বর *</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="০১৭১১-০০০০০০" 
+                      value={newCustMobile}
+                      onChange={(e) => setNewCustMobile(e.target.value)}
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2 px-3 text-xs outline-none focus:ring-1 focus:ring-teal-600/30"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-500">ঠিকানা</label>
+                    <input 
+                      type="text" 
+                      placeholder="যেমন: ঢাকা, বাংলাদেশ" 
+                      value={newCustAddress}
+                      onChange={(e) => setNewCustAddress(e.target.value)}
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2 px-3 text-xs outline-none focus:ring-1 focus:ring-teal-600/30"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 flex gap-3">
+                  <button 
+                    type="button"
+                    onClick={() => setShowCustomerModal(false)}
+                    className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs hover:bg-slate-200"
+                  >
+                    বাতিল
+                  </button>
+                  <button 
+                    type="submit"
+                    disabled={isCreatingCustomer}
+                    className="flex-1 py-2.5 bg-teal-600 text-white font-bold rounded-xl text-xs hover:bg-teal-700 transition-all flex items-center justify-center gap-1"
+                  >
+                    {isCreatingCustomer ? 'তৈরি হচ্ছে...' : 'যুক্ত করুন'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Success Checkout Modal */}
       <AnimatePresence>
         {showSuccessModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
@@ -413,7 +631,6 @@ export default function POS() {
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               className="bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-sm w-full shadow-2xl relative overflow-hidden"
             >
-              {/* Decorative Background Elements */}
               <div className="absolute -top-24 -right-24 w-48 h-48 bg-teal-500/10 rounded-full blur-3xl"></div>
               <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-teal-500/10 rounded-full blur-3xl"></div>
 
@@ -437,7 +654,7 @@ export default function POS() {
                 <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-6 space-y-4 text-left border border-slate-100 dark:border-slate-700">
                   <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-slate-700">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">কাস্টমার</span>
-                    <span className="text-sm font-black text-slate-700 dark:text-slate-200">{lastSale?.customer.name}</span>
+                    <span className="text-sm font-black text-slate-700 dark:text-slate-200">{lastSale?.customer?.name}</span>
                   </div>
                   
                   <div className="space-y-2">
@@ -447,7 +664,7 @@ export default function POS() {
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-500">পরিশোধ</span>
-                      <span className="font-black text-emerald-600">৳ {lastSale?.received}</span>
+                      <span className="font-black text-emerald-600">৳ {lastSale?.paid}</span>
                     </div>
                     {lastSale?.change > 0 && (
                       <div className="flex justify-between text-sm">
@@ -466,7 +683,7 @@ export default function POS() {
                   <div className="pt-3 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">পেমেন্ট পদ্ধতি</span>
                     <span className="px-2 py-1 bg-teal-100 dark:bg-teal-900 text-teal-600 dark:text-teal-400 text-[10px] font-black rounded uppercase">
-                      {lastSale?.method}
+                      {lastSale?.method === 'Cash' ? 'CASH' : lastSale?.method?.toUpperCase()}
                     </span>
                   </div>
                 </div>

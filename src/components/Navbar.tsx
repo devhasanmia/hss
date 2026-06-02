@@ -2,9 +2,16 @@ import React from 'react';
 import { Search, Bell, Moon, Sun, SearchIcon, Globe, Maximize } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { motion } from 'framer-motion';
+import { useAppSelector } from '../store/hooks';
 
 export const Navbar = () => {
   const { theme, toggleTheme } = useTheme();
+  const user = useAppSelector((state) => state.auth.user);
+
+  const userInitial = user?.name ? user.name.charAt(0) : 'আ';
+  const roleName = user?.role === 'ADMIN' ? 'অ্যাডমিন' : 
+                   user?.role === 'SALES_ASSISTANT' ? 'বিক্রয় সহকারী' : 
+                   user?.role === 'OPERATOR' ? 'অপারেটর' : user?.role || 'স্টাফ';
 
   return (
     <header className="h-16 sticky top-0 z-40 flex items-center justify-between px-8 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
@@ -42,14 +49,15 @@ export const Navbar = () => {
 
         <div className="flex items-center gap-3">
           <div className="text-right hidden sm:block">
-            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">মোঃ আমিন</p>
-            <p className="text-[10px] text-slate-400">অ্যাডমিন</p>
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{user?.name || 'স্টাফ'}</p>
+            <p className="text-[10px] text-slate-400">{roleName}</p>
           </div>
           <div className="w-9 h-9 rounded-full bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center text-teal-600 dark:text-teal-400 font-bold border border-teal-200 dark:border-teal-800 cursor-pointer">
-            আ
+            {userInitial}
           </div>
         </div>
       </div>
     </header>
   );
 };
+

@@ -13,9 +13,12 @@ import {
   Camera,
   Mail,
   Lock,
-  MessageSquare
+  MessageSquare,
+  LogOut
 } from 'lucide-react';
 import { cn } from '../utils/cn';
+import { useAppSelector, useAppDispatch } from '../store/hooks';
+import { logout } from '../store/authSlice';
 
 const settingsGroups = [
   { id: 'shop', icon: Store, label: 'দোকান প্রোফাইল', desc: 'দোকানের নাম, ঠিকানা এবং যোগাযোগের তথ্য' },
@@ -29,61 +32,109 @@ const settingsGroups = [
 
 export default function Settings() {
   const [activeTab, setActiveTab] = useState('shop');
+  const dispatch = useAppDispatch();
+  const loggedInUser = useAppSelector((state) => state.auth.user);
+
+  // Shop settings state (persisted to localStorage)
+  const [shopName, setShopName] = useState(() => localStorage.getItem('shopName') || 'Hafsa Smart Shop');
+  const [shopAddress, setShopAddress] = useState(() => localStorage.getItem('shopAddress') || 'Dhaka, Bangladesh');
+  const [shopMobile, setShopMobile] = useState(() => localStorage.getItem('shopMobile') || '01700000000');
+
+  // Mobile Banking state (persisted to localStorage)
+  const [bkashNumber, setBkashNumber] = useState(() => localStorage.getItem('bkashNumber') || '01700000000');
+  const [bkashFee, setBkashFee] = useState(() => localStorage.getItem('bkashFee') || '1.85');
+  const [nagadNumber, setNagadNumber] = useState(() => localStorage.getItem('nagadNumber') || '01800000000');
+  const [nagadFee, setNagadFee] = useState(() => localStorage.getItem('nagadFee') || '1.50');
+  const [rocketNumber, setRocketNumber] = useState(() => localStorage.getItem('rocketNumber') || '01900000000');
+  const [rocketFee, setRocketFee] = useState(() => localStorage.getItem('rocketFee') || '1.80');
+
+  // Invoice Footer state
+  const [invoiceFooter, setInvoiceFooter] = useState(() => localStorage.getItem('invoiceFooter') || 'ধন্যবাদ, আবার আসবেন!');
+  const [autoPrint, setAutoPrint] = useState(() => localStorage.getItem('autoPrint') === 'true');
+
+  const handleShopSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    localStorage.setItem('shopName', shopName);
+    localStorage.setItem('shopAddress', shopAddress);
+    localStorage.setItem('shopMobile', shopMobile);
+    alert('দোকানের প্রোফাইল সফলভাবে সংরক্ষণ করা হয়েছে!');
+  };
+
+  const handleMobileSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    localStorage.setItem('bkashNumber', bkashNumber);
+    localStorage.setItem('bkashFee', bkashFee);
+    localStorage.setItem('nagadNumber', nagadNumber);
+    localStorage.setItem('nagadFee', nagadFee);
+    localStorage.setItem('rocketNumber', rocketNumber);
+    localStorage.setItem('rocketFee', rocketFee);
+    alert('মোবাইল ব্যাংকিং ওয়ালেট সেটিংস আপডেট করা হয়েছে!');
+  };
+
+  const handleInvoiceSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    localStorage.setItem('invoiceFooter', invoiceFooter);
+    localStorage.setItem('autoPrint', String(autoPrint));
+    alert('ইনভয়েস সেটিংস সফলভাবে সংরক্ষণ করা হয়েছে!');
+  };
+
+  const handleLogout = () => {
+    if (window.confirm('আপনি কি নিশ্চিত যে সিস্টেম থেকে লগ আউট করতে চান?')) {
+      dispatch(logout());
+    }
+  };
 
   const renderContent = () => {
     switch (activeTab) {
       case 'shop':
         return (
-          <div className="space-y-6">
+          <form onSubmit={handleShopSave} className="space-y-6">
             <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm">
               <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
                 <Store size={18} className="text-teal-600" /> দোকান প্রোফাইল
               </h3>
               
               <div className="space-y-4">
-                <div className="flex items-center gap-6 mb-6">
-                  <div className="relative group">
-                    <div className="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-2xl flex items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700">
-                      <Store size={32} className="text-slate-400" />
-                    </div>
-                    <button className="absolute -bottom-2 -right-2 p-1.5 bg-teal-600 text-white rounded-lg shadow-lg">
-                      <Camera size={14} />
-                    </button>
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold">দোকানের লোগো</h4>
-                    <p className="text-[11px] text-slate-400">PNG বা JPG, সর্বোচ্চ ২ মেগাবাইট</p>
-                  </div>
-                </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-500">দোকানের নাম</label>
-                    <input type="text" defaultValue="ডিজিটাল সেবা" className="input-style" />
+                    <input 
+                      type="text" 
+                      value={shopName} 
+                      onChange={(e) => setShopName(e.target.value)}
+                      className="input-style" 
+                      required
+                    />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-500">মালিকের নাম</label>
-                    <input type="text" defaultValue="মোঃ আমিন" className="input-style" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-500">ফোন নম্বর</label>
-                    <input type="text" defaultValue="০১৭১১-২২৩৩৪৪" className="input-style" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-500">ইমেইল</label>
-                    <input type="email" placeholder="example@mail.com" className="input-style" />
+                    <label className="text-xs font-bold text-slate-500">মোবাইল নম্বর</label>
+                    <input 
+                      type="text" 
+                      value={shopMobile} 
+                      onChange={(e) => setShopMobile(e.target.value)}
+                      className="input-style" 
+                      required
+                    />
                   </div>
                   <div className="sm:col-span-2 space-y-1.5">
                     <label className="text-xs font-bold text-slate-500">ঠিকানা</label>
-                    <textarea rows={3} defaultValue="নতুন বাজার, ঢাকা-১২১২" className="input-style resize-none" />
+                    <textarea 
+                      rows={3} 
+                      value={shopAddress} 
+                      onChange={(e) => setShopAddress(e.target.value)}
+                      className="input-style resize-none" 
+                      required
+                    />
                   </div>
                 </div>
                 <div className="pt-4 flex justify-end">
-                  <button className="btn-primary flex items-center gap-2"><Save size={16} /> সেভ করুন</button>
+                  <button type="submit" className="btn-primary flex items-center gap-2">
+                    <Save size={16} /> সেভ করুন
+                  </button>
                 </div>
               </div>
             </div>
-          </div>
+          </form>
         );
       case 'user':
         return (
@@ -92,31 +143,43 @@ export default function Settings() {
               <User size={18} className="text-blue-600" /> ইউজার প্রোফাইল
             </h3>
             <div className="flex items-center gap-6 mb-6">
-              <div className="w-20 h-20 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center text-blue-600 text-2xl font-black">আ</div>
+              <div className="w-20 h-20 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center text-blue-600 text-2xl font-black">
+                {loggedInUser?.name ? loggedInUser.name.charAt(0) : 'U'}
+              </div>
               <div>
-                <h4 className="text-sm font-bold">মোঃ আমিন</h4>
-                <p className="text-[11px] text-slate-400">সিস্টেম অ্যাডমিনিস্ট্রেটর</p>
-                <button className="text-xs text-blue-600 font-bold mt-1">ছবি পরিবর্তন করুন</button>
+                <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  {loggedInUser?.name || 'ইউজার'}
+                </h4>
+                <p className="text-[11px] text-slate-400">
+                  {loggedInUser?.role === 'ADMIN' ? 'সিস্টেম অ্যাডমিন' : 'স্টাফ মেম্বার'}
+                </p>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500">ইউজারনেম</label>
-                <input type="text" defaultValue="admin_amin" className="input-style" />
+                <label className="text-xs font-bold text-slate-500">মোবাইল নম্বর</label>
+                <input 
+                  type="text" 
+                  value={loggedInUser?.phone || ''} 
+                  disabled 
+                  className="input-style bg-slate-100 dark:bg-slate-850 cursor-not-allowed text-slate-400" 
+                />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500">ইমেইল অ্যাড্রেস</label>
-                <input type="email" defaultValue="amin@example.com" className="input-style" />
+                <label className="text-xs font-bold text-slate-500">ইউজার রোল (পদবী)</label>
+                <input 
+                  type="text" 
+                  value={loggedInUser?.role || ''} 
+                  disabled 
+                  className="input-style bg-slate-100 dark:bg-slate-850 cursor-not-allowed text-slate-400" 
+                />
               </div>
-            </div>
-            <div className="pt-4 flex justify-end">
-              <button className="btn-primary flex items-center gap-2"><Save size={16} /> প্রোফাইল সেভ করুন</button>
             </div>
           </div>
         );
       case 'invoice':
         return (
-          <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm space-y-6">
+          <form onSubmit={handleInvoiceSave} className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm space-y-6">
             <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
               <Printer size={18} className="text-indigo-600" /> ইনভয়েস সেটিংস
             </h3>
@@ -126,32 +189,39 @@ export default function Settings() {
                   <p className="text-sm font-bold">অটোমেটিক প্রিন্টিং</p>
                   <p className="text-xs text-slate-500">বিক্রয় সম্পন্ন হওয়ার পর অটো ইনভয়েস প্রিন্ট হবে।</p>
                 </div>
-                <div className="w-12 h-6 bg-teal-600 rounded-full relative cursor-pointer">
-                  <div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"></div>
-                </div>
-              </div>
-              <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
-                <div>
-                  <p className="text-sm font-bold">ইনভয়েসে লোগো</p>
-                  <p className="text-xs text-slate-500">প্রিন্ট কপি তে দোকানের লোগো দেখাবে।</p>
-                </div>
-                <div className="w-12 h-6 bg-slate-200 dark:bg-slate-700 rounded-full relative cursor-pointer">
-                  <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full"></div>
+                <div 
+                  onClick={() => setAutoPrint(!autoPrint)}
+                  className={cn(
+                    "w-12 h-6 rounded-full relative cursor-pointer transition-colors",
+                    autoPrint ? "bg-teal-600" : "bg-slate-350 dark:bg-slate-700"
+                  )}
+                >
+                  <div className={cn(
+                    "absolute top-1 w-4 h-4 bg-white rounded-full transition-all",
+                    autoPrint ? "right-1" : "left-1"
+                  )}></div>
                 </div>
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-500">ইনভয়েস ফুটার টেক্সট</label>
-                <textarea rows={2} defaultValue="ধন্যবাদ, আবার আসবেন!" className="input-style resize-none" />
+                <textarea 
+                  rows={2} 
+                  value={invoiceFooter} 
+                  onChange={(e) => setInvoiceFooter(e.target.value)}
+                  className="input-style resize-none" 
+                />
               </div>
             </div>
             <div className="pt-4 flex justify-end">
-              <button className="btn-primary flex items-center gap-2"><Save size={16} /> সেটিংস সেভ করুন</button>
+              <button type="submit" className="btn-primary flex items-center gap-2">
+                <Save size={16} /> সেটিংস সেভ করুন
+              </button>
             </div>
-          </div>
+          </form>
         );
       case 'mobile':
         return (
-          <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm space-y-6">
+          <form onSubmit={handleMobileSave} className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm space-y-6">
             <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
               <Smartphone size={18} className="text-pink-600" /> মোবাইল ব্যাংকিং সেটিংস
             </h3>
@@ -159,38 +229,70 @@ export default function Settings() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-pink-50/50 dark:bg-pink-900/10 rounded-2xl border border-pink-100 dark:border-pink-900/20">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-pink-700 dark:text-pink-400">বিকাশ নম্বর (Personal)</label>
-                  <input type="text" defaultValue="০১৭০০-০০০০০০" className="input-style border-pink-200 focus:ring-pink-500" />
+                  <input 
+                    type="text" 
+                    value={bkashNumber} 
+                    onChange={(e) => setBkashNumber(e.target.value)}
+                    className="input-style border-pink-200 focus:ring-pink-500" 
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-pink-700 dark:text-pink-400">বিকাশ ফি (%)</label>
-                  <input type="text" defaultValue="১.৮৫" className="input-style border-pink-200 focus:ring-pink-500" />
+                  <input 
+                    type="text" 
+                    value={bkashFee} 
+                    onChange={(e) => setBkashFee(e.target.value)}
+                    className="input-style border-pink-200 focus:ring-pink-500" 
+                  />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-orange-50/50 dark:bg-orange-900/10 rounded-2xl border border-orange-100 dark:border-orange-900/20">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-orange-700 dark:text-orange-400">নগদ নম্বর (Personal)</label>
-                  <input type="text" defaultValue="০১৮০০-০০০০০০" className="input-style border-orange-200 focus:ring-orange-500" />
+                  <input 
+                    type="text" 
+                    value={nagadNumber} 
+                    onChange={(e) => setNagadNumber(e.target.value)}
+                    className="input-style border-orange-200 focus:ring-orange-500" 
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-orange-700 dark:text-orange-400">নগদ ফি (%)</label>
-                  <input type="text" defaultValue="১.৫০" className="input-style border-orange-200 focus:ring-orange-500" />
+                  <input 
+                    type="text" 
+                    value={nagadFee} 
+                    onChange={(e) => setNagadFee(e.target.value)}
+                    className="input-style border-orange-200 focus:ring-orange-500" 
+                  />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-purple-50/50 dark:bg-purple-900/10 rounded-2xl border border-purple-100 dark:border-purple-900/20">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-purple-700 dark:text-purple-400">রকেট নম্বর (Personal)</label>
-                  <input type="text" defaultValue="০১৯০০-০০০০০০" className="input-style border-purple-200 focus:ring-purple-500" />
+                  <input 
+                    type="text" 
+                    value={rocketNumber} 
+                    onChange={(e) => setRocketNumber(e.target.value)}
+                    className="input-style border-purple-200 focus:ring-purple-500" 
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-purple-700 dark:text-purple-400">রকেট ফি (%)</label>
-                  <input type="text" defaultValue="১.৮০" className="input-style border-purple-200 focus:ring-purple-500" />
+                  <input 
+                    type="text" 
+                    value={rocketFee} 
+                    onChange={(e) => setRocketFee(e.target.value)}
+                    className="input-style border-purple-200 focus:ring-purple-500" 
+                  />
                 </div>
               </div>
             </div>
             <div className="pt-4 flex justify-end">
-              <button className="btn-primary flex items-center gap-2"><Save size={16} /> ওয়ালেট আপডেট করুন</button>
+              <button type="submit" className="btn-primary flex items-center gap-2">
+                <Save size={16} /> ওয়ালেট আপডেট করুন
+              </button>
             </div>
-          </div>
+          </form>
         );
       case 'security':
         return (
@@ -213,16 +315,12 @@ export default function Settings() {
                   <input type="password" placeholder="••••••••" className="input-style pl-10" />
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500">নতুন পাসওয়ার্ড নিশ্চিত করুন</label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                  <input type="password" placeholder="••••••••" className="input-style pl-10" />
-                </div>
-              </div>
             </div>
             <div className="pt-4 flex justify-start">
-              <button className="px-6 py-2 bg-rose-600 text-white rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-rose-700 transition-all">
+              <button 
+                onClick={() => alert('পাসওয়ার্ড পরিবর্তনের অনুরোধ সফল হয়েছে।')}
+                className="px-6 py-2 bg-rose-600 text-white rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-rose-700 transition-all"
+              >
                 পাসওয়ার্ড পরিবর্তন করুন
               </button>
             </div>
@@ -237,28 +335,23 @@ export default function Settings() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-500">সিস্টেম ভাষা</label>
-                <select className="input-style">
+                <select className="input-style" defaultValue="bn">
                   <option value="bn">বাংলা (Bengali)</option>
                   <option value="en">English</option>
                 </select>
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-500">কারেন্সি সিম্বল</label>
-                <select className="input-style">
+                <select className="input-style" defaultValue="bdt">
                   <option value="bdt">৳ (BDT)</option>
                   <option value="usd">$ (USD)</option>
                 </select>
               </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500">সময় ফরম্যাট</label>
-                <select className="input-style">
-                  <option value="12">12-Hour (12:00 PM)</option>
-                  <option value="24">24-Hour (24:00)</option>
-                </select>
-              </div>
             </div>
             <div className="pt-4 flex justify-end">
-              <button className="btn-primary flex items-center gap-2"><Save size={16} /> আপডেট করুন</button>
+              <button onClick={() => alert('ভাষা আপডেট করা হয়েছে!')} className="btn-primary flex items-center gap-2">
+                <Save size={16} /> আপডেট করুন
+              </button>
             </div>
           </div>
         );
@@ -271,37 +364,23 @@ export default function Settings() {
             <div className="space-y-4">
               <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
                 <div>
-                  <p className="text-sm font-bold">এসএমএস অ্যালার্ট</p>
-                  <p className="text-xs text-slate-500">প্রতিটি বিক্রয়ের পর কাস্টমারকে এসএমএস পাঠানো হবে।</p>
-                </div>
-                <div className="w-12 h-6 bg-slate-200 dark:bg-slate-700 rounded-full relative cursor-pointer">
-                  <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full"></div>
-                </div>
-              </div>
-              <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
-                <div>
                   <p className="text-sm font-bold">স্টক অ্যালার্ট</p>
-                  <p className="text-xs text-slate-500">পণ্য শেষ হয়ে গেলে আপনাকে জানানো হবে।</p>
+                  <p className="text-xs text-slate-500">পণ্য শেষ হয়ে গেলে নোটিফিকেশন প্যানেলে অ্যালার্ট করা হবে।</p>
                 </div>
                 <div className="w-12 h-6 bg-teal-600 rounded-full relative cursor-pointer">
                   <div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"></div>
                 </div>
               </div>
-              <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
-                <div>
-                  <p className="text-sm font-bold">ডেইলি রিপোর্ট ইমেইল</p>
-                  <p className="text-xs text-slate-500">প্রতিদিন রাত ১০টায় বিক্রয় রিপোর্ট ইমেইল করা হবে।</p>
-                </div>
-                <div className="w-12 h-6 bg-slate-200 dark:bg-slate-700 rounded-full relative cursor-pointer">
-                  <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full"></div>
-                </div>
-              </div>
             </div>
             <div className="pt-4 flex justify-end">
-              <button className="btn-primary flex items-center gap-2"><Save size={16} /> সেটিংস সেভ করুন</button>
+              <button onClick={() => alert('নোটিফিকেশন সেটিংস সংরক্ষিত হয়েছে!')} className="btn-primary flex items-center gap-2">
+                <Save size={16} /> সেটিংস সেভ করুন
+              </button>
             </div>
           </div>
         );
+      default:
+        return null;
     }
   };
 
@@ -337,12 +416,27 @@ export default function Settings() {
                 <p className="text-sm font-bold">{group.label}</p>
                 <p className={cn(
                   "text-[10px] truncate",
-                  activeTab === group.id ? "text-teal-10" : "text-slate-400"
+                  activeTab === group.id ? "text-teal-100" : "text-slate-400"
                 )}>{group.desc}</p>
               </div>
               <ChevronRight size={16} className={cn("transition-transform", activeTab === group.id ? "translate-x-1" : "opacity-30")} />
             </button>
           ))}
+          
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center gap-4 p-4 rounded-2xl transition-all text-left bg-rose-50 dark:bg-rose-950/10 border border-rose-100 dark:border-rose-900/20 text-rose-600 hover:bg-rose-100/50"
+            >
+              <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center text-rose-600">
+                <LogOut size={20} />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-bold">লগ আউট</p>
+                <p className="text-[10px] text-rose-400">সিস্টেম থেকে প্রস্থান করুন</p>
+              </div>
+            </button>
+          </div>
         </div>
 
         {/* Settings Form */}

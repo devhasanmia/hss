@@ -74,11 +74,11 @@ export const services = [
   { id: 's3', name: "অনলাইন আবেদন", price: 100, icon: FileText },
 ];
 export const customers = [
-  { id: 1, name: "সাধারণ কাস্টমার", phone: "N/A", address: "N/A", totalOrders: 156, totalDue: 0, joinDate: "Jan 2024" },
-  { id: 2, name: "রহিম মিয়া", phone: "০১৭১১-২২৩৩৪৪", address: "পূর্ব পাড়া, ঢাকা", totalOrders: 12, totalDue: 1500, joinDate: "Feb 2024" },
-  { id: 3, name: "করিম উদ্দিন", phone: "০১৭২২-৩৩৪৪৫৫", address: "মেইন রোড, ঢাকা", totalOrders: 5, totalDue: 0, joinDate: "Mar 2024" },
-  { id: 4, name: "আব্দুল জব্বার", phone: "০১৮৩৩-৪৪৫৫৬৬", address: "বাজার গলি, ঢাকা", totalOrders: 28, totalDue: 4500, joinDate: "Apr 2024" },
-  { id: 5, name: "মোছাঃ আছিয়া বেগম", phone: "০১৯৪৪-৫৫৬৬৭৭", address: "মধ্য পাড়া, ঢাকা", totalOrders: 15, totalDue: 200, joinDate: "May 2024" },
+  { id: 1, name: "সাধারণ কাস্টমার", email: "N/A", mobile: "N/A", photo: "N/A", nid: "N/A", birthCertificate: "N/A", address: "N/A", due: 0, createdAt: "2024-01-15" },
+  { id: 2, name: "রহিম মিয়া", email: "rahim@gmail.com", mobile: "০১৭১১-২২৩৩৪৪", photo: "N/A", nid: "১২৩৪৫৬৭৮৯০", birthCertificate: "N/A", address: "পূর্ব পাড়া, ঢাকা", due: 1500, createdAt: "2024-02-10" },
+  { id: 3, name: "করিম উদ্দিন", email: "N/A", mobile: "০১৭২২-৩৩৪৪৫৫", photo: "N/A", nid: "N/A", birthCertificate: "BC-20240001", address: "মেইন রোড, ঢাকা", due: 0, createdAt: "2024-03-05" },
+  { id: 4, name: "আব্দুল জব্বার", email: "jabbar@yahoo.com", mobile: "০১৮৩৩-৪৪৫৫৬৬", photo: "https://res.cloudinary.com/deicntkum/image/upload/v1761508093/cxciyttkmckrxw98w9dq.jpg", nid: "৯৮৭৬৫৪৩২১০", birthCertificate: "BC-20240002", address: "বাজার গলি, ঢাকা", due: 4500, createdAt: "2024-04-20" },
+  { id: 5, name: "মোছাঃ আছিয়া বেগম", email: "ashia@gmail.com", mobile: "০১৯৪৪-৫৫৬৬৭৭", photo: "https://cdn.pixabay.com/photo/2022/09/13/05/34/boy-handsome-pose-ideas-7450990_1280.jpg", nid: "N/A", birthCertificate: "N/A", address: "মধ্য পাড়া, ঢাকা", due: 200, createdAt: "2024-05-12" },
 ];
 
 export const suppliers = [
