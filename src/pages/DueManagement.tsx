@@ -16,9 +16,9 @@ import {
   DollarSign
 } from 'lucide-react';
 import { cn } from '../utils/cn';
-import { 
-  useGetCustomersQuery, 
-  useGetOverdueCustomersQuery, 
+import {
+  useGetCustomersQuery,
+  useGetOverdueCustomersQuery,
   usePayDueMutation,
   useSendSMSMutation
 } from '../store/apiSlice';
@@ -78,7 +78,7 @@ export default function DueManagement() {
     try {
       await sendSMS({
         to: [customer.mobile],
-        message: `প্রিয় ${customer.name}, হাফসা স্মার্ট সলিউশন-এ আপনার বকেয়া ৳${customer.due} পরিশোধ করার জন্য অনুরোধ করা হচ্ছে। ধন্যবাদ।`
+        message: `হাফসা স্মার্ট সলিউশনে ${customer.due} টাকা বাকি রয়েছে অনুগ্রহ করে পরিশোধ করুন।`
       }).unwrap();
       alert('বকেয়া রিমাইন্ডার সফলভাবে পাঠানো হয়েছে!');
     } catch (err: any) {
@@ -184,7 +184,7 @@ export default function DueManagement() {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <button 
+                        <button
                           onClick={() => {
                             setSelectedCustomer(customer);
                             setPayingAmount(customer.due);
@@ -193,7 +193,7 @@ export default function DueManagement() {
                         >
                           <UserCheck size={14} /> পেমেন্ট নিন
                         </button>
-                        <button 
+                        <button
                           onClick={() => handleSendReminder(customer)}
                           className="px-3 py-1.5 bg-teal-50 dark:bg-teal-950/20 text-teal-600 border border-teal-100 dark:border-teal-800 rounded-lg text-[11px] font-bold flex items-center gap-1.5 hover:bg-teal-600 hover:text-white transition-all cursor-pointer"
                         >
@@ -219,7 +219,7 @@ export default function DueManagement() {
               <AlertCircle size={18} /> অতি জরুরি (Overdue)
             </h3>
             <p className="text-[11px] text-slate-500 mt-1">যাদের পেমেন্টের সময় পার হয়ে গেছে।</p>
-            
+
             <div className="mt-4 space-y-3">
               {overdueLoading ? (
                 <div className="text-[10px] text-slate-400">লোড হচ্ছে...</div>
@@ -267,7 +267,7 @@ export default function DueManagement() {
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               className="bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-md w-full shadow-2xl relative overflow-hidden"
             >
-              <button 
+              <button
                 onClick={() => setSelectedCustomer(null)}
                 className="absolute top-4 right-4 p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
               >
@@ -305,7 +305,7 @@ export default function DueManagement() {
                       <label className="text-xs font-bold text-slate-500">জমা দেওয়ার পরিমাণ</label>
                       <div className="relative">
                         <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                        <input 
+                        <input
                           type="number"
                           value={payingAmount || ''}
                           onChange={(e) => setPayingAmount(Number(e.target.value))}
@@ -325,8 +325,8 @@ export default function DueManagement() {
                             onClick={() => setPaymentMethod(method as any)}
                             className={cn(
                               "py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer",
-                              paymentMethod === method 
-                                ? "bg-teal-600 text-white border-transparent" 
+                              paymentMethod === method
+                                ? "bg-teal-600 text-white border-transparent"
                                 : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700"
                             )}
                           >
@@ -337,13 +337,13 @@ export default function DueManagement() {
                     </div>
 
                     <div className="flex gap-2">
-                      <button 
+                      <button
                         onClick={() => setPayingAmount(selectedCustomer.due)}
                         className="flex-1 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-lg text-[11px] font-bold hover:bg-teal-600 hover:text-white transition-all cursor-pointer"
                       >
                         ফুল পেমেন্ট (৳{selectedCustomer.due})
                       </button>
-                      <button 
+                      <button
                         onClick={() => setPayingAmount(selectedCustomer.due / 2)}
                         className="flex-1 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-lg text-[11px] font-bold hover:bg-teal-600 hover:text-white transition-all cursor-pointer"
                       >
@@ -353,7 +353,7 @@ export default function DueManagement() {
                   </div>
 
                   {changeAmount > 0 && (
-                    <motion.div 
+                    <motion.div
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       className="p-3 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-800 rounded-xl flex justify-between items-center"
@@ -364,7 +364,7 @@ export default function DueManagement() {
                   )}
 
                   <div className="pt-2 flex gap-3">
-                    <button 
+                    <button
                       onClick={() => {
                         setSelectedCustomer(null);
                         setPayingAmount(0);
@@ -373,7 +373,7 @@ export default function DueManagement() {
                     >
                       বাতিল
                     </button>
-                    <button 
+                    <button
                       onClick={handlePayment}
                       disabled={isPaying}
                       className="flex-[1.5] py-3 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"

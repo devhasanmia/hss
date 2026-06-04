@@ -43,8 +43,8 @@ export default function SMSMarketing() {
   const [sendSMS, { isLoading: isSending }] = useSendSMSMutation();
 
   // Filter recipient numbers based on selected group
-  const dueCustomers = customers.filter(c => (c.due || 0) > 0);
-  const newCustomers = customers.slice(-5); // last 5 registered customers as proxy for new
+  const dueCustomers = (customers || []).filter(c => (c.due || 0) > 0);
+  const newCustomers = (customers || []).slice(-5); // last 5 registered customers as proxy for new
 
   const getRecipients = () => {
     if (msgType === 'single') {
@@ -52,7 +52,7 @@ export default function SMSMarketing() {
     }
     switch (selectedGroup) {
       case 'all':
-        return customers.map(c => c.mobile).filter(Boolean);
+        return (customers || []).map(c => c.mobile).filter(Boolean);
       case 'due':
         return dueCustomers.map(c => c.mobile).filter(Boolean);
       case 'new':
@@ -92,14 +92,18 @@ export default function SMSMarketing() {
   };
 
   const handleApplyTemplate = (tplMsg: string) => {
-    setMessage(tplMsg);
+    setMessage(tplMsg || '');
   };
 
-  const displayTemplates = serverTemplates.length > 0 
+  const displayTemplates = Array.isArray(serverTemplates) && serverTemplates.length > 0 
     ? serverTemplates.map((t: any) => ({
-        title: t.title,
-        message: t.message,
-        icon: t.title.includes('বকেয়া') ? AlertCircle : t.title.includes('অফার') ? Zap : CheckCircle
+        title: t.title || '',
+        message: t.content || t.message || '',
+        icon: (t.title?.includes('বকেয়া') || t.title?.toLowerCase().includes('due'))
+          ? AlertCircle 
+          : (t.title?.includes('অফার') || t.title?.toLowerCase().includes('promo')) 
+            ? Zap 
+            : CheckCircle
       }))
     : defaultTemplates;
 
@@ -117,7 +121,7 @@ export default function SMSMarketing() {
           <div className="px-4 py-2 bg-indigo-50 dark:bg-indigo-900/10 border border-indigo-100 dark:border-indigo-900/20 rounded-lg flex items-center gap-2">
             <Zap className="text-indigo-600" size={18} />
             <span className="text-sm font-bold text-indigo-700 dark:text-indigo-400">
-              সচল কাস্টমার: {customers.length} জন
+              সচল কাস্টমার: {customers?.length || 0} জন
             </span>
           </div>
         </div>
@@ -183,7 +187,7 @@ export default function SMSMarketing() {
                             : "bg-slate-50 border-slate-200 dark:bg-slate-850 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100"
                         )}
                       >
-                        সব কাস্টমার ({customers.length})
+                        সব কাস্টমার ({customers?.length || 0})
                       </button>
                       <button 
                         type="button"
@@ -195,7 +199,7 @@ export default function SMSMarketing() {
                             : "bg-slate-50 border-slate-200 dark:bg-slate-850 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100"
                         )}
                       >
-                        বকেয়া কাস্টমার ({dueCustomers.length})
+                        বকেয়া কাস্টমার ({dueCustomers?.length || 0})
                       </button>
                       <button 
                         type="button"
@@ -207,7 +211,7 @@ export default function SMSMarketing() {
                             : "bg-slate-50 border-slate-200 dark:bg-slate-850 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100"
                         )}
                       >
-                        নতুন কাস্টমার ({newCustomers.length})
+                        নতুন কাস্টমার ({newCustomers?.length || 0})
                       </button>
                     </div>
                   </div>
@@ -216,10 +220,10 @@ export default function SMSMarketing() {
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center">
                     <label className="text-xs font-bold text-slate-500">আপনার মেসেজ</label>
-                    <span className="text-[10px] text-slate-400 font-bold">{message.length} / ১৬০</span>
+                    <span className="text-[10px] text-slate-400 font-bold">{message?.length || 0} / ১৬০</span>
                   </div>
                   <textarea 
-                    value={message}
+                    value={message || ''}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={5}
                     className="input-style resize-none" 
@@ -240,7 +244,7 @@ export default function SMSMarketing() {
                       </>
                     ) : (
                       <>
-                        <Send size={18} /> মেসেজ পাঠান ({recipients.length} জন)
+                        <Send size={18} /> মেসেজ পাঠান ({recipients?.length || 0} জন)
                       </>
                     )}
                   </button>
@@ -256,11 +260,11 @@ export default function SMSMarketing() {
               <div className="flex justify-center py-6">
                 <Loader2 className="animate-spin text-indigo-600" size={24} />
               </div>
-            ) : smsHistory.length === 0 ? (
+            ) : (smsHistory || []).length === 0 ? (
               <p className="text-slate-400 text-xs text-center py-6">কোনো মেসেজ পাঠানোর ইতিহাস পাওয়া যায়নি।</p>
             ) : (
               <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
-                {smsHistory.map((h: any, i: number) => {
+                {(smsHistory || []).map((h: any, i: number) => {
                   const targetLabel = Array.isArray(h.to) 
                     ? `${h.to.length} জন কাস্টমার` 
                     : h.to;
